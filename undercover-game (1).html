@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Под прикрытием</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101522;color:white;font-family:Arial,sans-serif;text-align:center}
+.container{max-width:480px;margin:auto;padding:25px 20px}
+h1{font-size:32px;margin-bottom:5px}
+.sub{color:#9caac2;margin-bottom:30px}
+.panel{background:#1c2639;padding:23px;border-radius:20px;margin-top:20px}
+button,select{width:100%;padding:16px;margin-top:12px;border:0;border-radius:12px;font-size:17px}
+button{background:#7959ed;color:white;font-weight:bold;cursor:pointer}
+button:active{transform:scale(.98)}
+select{background:#101522;color:white;border:1px solid #46516a}
+.secondary{background:#35445e}
+.hidden{display:none}
+.card{background:linear-gradient(140deg,#7959ed,#373c99);padding:35px 15px;border-radius:18px;margin:22px 0;min-height:180px;display:flex;flex-direction:column;justify-content:center;align-items:center}
+.word{font-size:35px;font-weight:bold;margin:15px 0}
+.small{color:#9caac2;font-size:14px}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>🕵️ Под прикрытием</h1>
+<p class="sub">Найди того, кто отличается!</p>
+
+<div id="setup" class="panel">
+<h2>Настройки игры</h2>
+<p>Количество участников</p>
+<select id="count">
+<script>
+for(let i=3;i<=20;i++)document.write(`<option value="${i}" ${i===6?'selected':''}>${i} участников</option>`);
+</script>
+</select>
+<p>Количество самозванцев</p>
+<select id="spies">
+<option value="1">1 самозванец</option>
+<option value="2">2 самозванца</option>
+<option value="3">3 самозванца</option>
+</select>
+<button onclick="start()">Начать игру</button>
+</div>
+
+<div id="game" class="panel hidden">
+<p class="small" id="number"></p>
+<h2>Передайте телефон игроку</h2>
+<div class="card" id="card">
+<p>Никто не должен видеть экран!</p>
+<button onclick="reveal()">Узнать своё слово 👁</button>
+</div>
+<button id="next" class="hidden" onclick="next()">Скрыть и передать телефон →</button>
+</div>
+
+<div id="finish" class="panel hidden">
+<h2>🎭 Все получили слова!</h2>
+<p>Теперь каждый по очереди называет ассоциацию. Не выдавайте своё слово!</p>
+<p>Обсуждайте ответы и попробуйте найти самозванца.</p>
+<button onclick="location.reload()">Новая игра 🔄</button>
+</div>
+</div>
+
+<script>
+const pairs = [
+["Арбуз","Дыня"],["Лимон","Апельсин"],["Кофе","Чай"],["Пицца","Бургер"],["Торт","Пирог"],["Мёд","Варенье"],["Молоко","Кефир"],["Шоколад","Карамель"],["Рис","Гречка"],
+["Самолёт","Вертолёт"],["Поезд","Метро"],["Автобус","Троллейбус"],["Велосипед","Самокат"],["Машина","Такси"],["Корабль","Яхта"],["Телефон","Планшет"],["Ноутбук","Компьютер"],["Телевизор","Монитор"],["Микроскоп","Телескоп"],["Принтер","Ксерокс"],["Фонарик","Лампа"],
+["Молоток","Топор"],["Отвёртка","Гаечный ключ"],["Бензопила","Электропила"],["Огнетушитель","Гидрант"],["Холодильник","Морозильник"],
+["Медведь","Лев"],["Тигр","Леопард"],["Волк","Лиса"],["Осёл","Лошадь"],["Верблюд","Лама"],["Крокодил","Аллигатор"],["Орёл","Сокол"],["Пингвин","Страус"],["Акула","Дельфин"],["Пчела","Оса"],["Бабочка","Моль"],["Олень","Лось"],
+["Врач","Хирург"],["Учитель","Преподаватель"],["Повар","Кондитер"],["Полицейский","Детектив"],["Архитектор","Инженер"],["Пилот","Капитан"],["Актёр","Режиссёр"],["Пожарный","Спасатель"],
+["Мечеть","Медресе"],["Библиотека","Книжный магазин"],["Школа","Университет"],["Больница","Поликлиника"],["Музей","Галерея"],["Ресторан","Кафе"],["Отель","Хостел"],["Стадион","Арена"],["Замок","Крепость"],["Пустыня","Степь"],["Остров","Полуостров"],["Озеро","Пруд"],["Река","Канал"],["Вулкан","Гора"],
+["Молния","Гром"],["Снег","Град"],["Туман","Облако"],["Радуга","Закат"],["Золото","Серебро"],["Алмаз","Рубин"],["Кольцо","Браслет"],["Чемодан","Рюкзак"],["Зеркало","Стекло"],["Ковёр","Палас"],["Календарь","Ежедневник"],["Компас","Навигатор"],["Колодец","Родник"],["Ключ","Замок"],["Свеча","Факел"],["Кресло","Диван"],["Подушка","Матрас"],["Штора","Жалюзи"],
+["Свадьба","Помолвка"],["Паспорт","Удостоверение"],["Судья","Адвокат"],["Король","Император"],["Подарок","Сюрприз"],["Секрет","Тайна"],["Сон","Мечта"],["Память","Воображение"],["Закон","Правило"],["Мудрость","Знание"],["Тень","Отражение"],["Скорость","Сила"],["Кино","Сериал"],["Мультфильм","Аниме"],["Футбол","Регби"],["Шахматы","Шашки"],["Бокс","Каратэ"],["Боулинг","Бильярд"],["Скрипка","Виолончель"],["Фортепиано","Синтезатор"],["Гитара","Укулеле"],["Поэзия","Проза"],["Роман","Повесть"],["Газета","Журнал"]
+];
+
+let words=[], index=0;
+function start(){
+ const count=+document.getElementById("count").value;
+ const spyCount=+document.getElementById("spies").value;
+ if(spyCount>=count){alert("Самозванцев должно быть меньше, чем остальных игроков.");return;}
+ const pair=pairs[Math.floor(Math.random()*pairs.length)];
+ const spyWord=Math.random()<.5?pair[0]:pair[1];
+ const normalWord=spyWord===pair[0]?pair[1]:pair[0];
+ words=Array(count).fill(normalWord);
+ const positions=Array.from({length:count},(_,i)=>i).sort(()=>Math.random()-.5);
+ positions.slice(0,spyCount).forEach(i=>words[i]=spyWord);
+ index=0;
+ document.getElementById("setup").classList.add("hidden");
+ document.getElementById("game").classList.remove("hidden");
+ show();
+}
+function show(){
+ document.getElementById("number").textContent=`Участник ${index+1} из ${words.length}`;
+ document.getElementById("card").innerHTML='<p>Никто не должен видеть экран!</p><button onclick="reveal()">Узнать своё слово 👁</button>';
+ document.getElementById("next").classList.add("hidden");
+}
+function reveal(){
+ document.getElementById("card").innerHTML=`<p>ТВОЁ СЕКРЕТНОЕ СЛОВО</p><div class="word">${words[index]}</div><p>Запомни и не выдавай себя!</p>`;
+ document.getElementById("next").classList.remove("hidden");
+}
+function next(){
+ index++;
+ if(index>=words.length){
+  document.getElementById("game").classList.add("hidden");
+  document.getElementById("finish").classList.remove("hidden");
+ }else show();
+}
+</script>
+</body>
+</html>
